@@ -1,10 +1,9 @@
-// Paste your Firebase web config here (Project settings → Your apps → Web).
-// This is not a secret; it only identifies your Firebase project.
+// Firebase web config for Lemon Say Hi (not a secret; it only identifies the project).
 export const firebaseConfig = {
-  apiKey: "PASTE_HERE",
-  authDomain: "PASTE_HERE",
-  projectId: "PASTE_HERE",
-  storageBucket: "PASTE_HERE",
-  messagingSenderId: "PASTE_HERE",
-  appId: "PASTE_HERE"
+  apiKey: "AIzaSyBstqJo3ZZbqKmsCrWXebWiRZ4DuxDUvlE",
+  authDomain: "lemon-say-hi.firebaseapp.com",
+  projectId: "lemon-say-hi",
+  storageBucket: "lemon-say-hi.firebasestorage.app",
+  messagingSenderId: "998643050120",
+  appId: "1:998643050120:web:960478b0ee326c7f48a13d"
 };
