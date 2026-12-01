@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f6b5c">
+<title>Lemon Say Hi</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f3f1ea,#0f1513);--card:light-dark(#fff,#18211e);--ink:light-dark(#18221f,#e9efec);
+--mute:light-dark(#68756f,#93a29b);--line:light-dark(#e2ded2,#26322e);
+--brand:light-dark(#0f6b5c,#3cbfa4);--me:light-dark(#d7f2e9,#164338);--them:light-dark(#fff,#1d2925);
+--danger:light-dark(#b3261e,#ff8a80)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+.hidden{display:none!important}
+header{background:var(--brand);color:#fff;padding:calc(env(safe-area-inset-top) + 12px) 16px 12px;display:flex;align-items:center;gap:12px;flex:none}
+header h1{margin:0;font-size:19px;font-weight:700;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header small{display:block;font-weight:400;font-size:12px;opacity:.85}
+header button{background:rgba(255,255,255,.16);border:0;border-radius:999px;padding:7px 12px;color:#fff;font-size:14px}
+/* setup */
+#setup{flex:1;overflow:auto;padding:24px 18px}
+.box{max-width:440px;margin:0 auto;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px}
+.box h2{margin:0 0 6px;font-size:22px}
+.box p{margin:0 0 16px;color:var(--mute);font-size:15px}
+label{display:block;font-size:14px;font-weight:600;margin:14px 0 6px}
+.box input{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.colors{display:flex;gap:10px;flex-wrap:wrap}
+.colors button{width:36px;height:36px;border-radius:50%;border:3px solid transparent}
+.colors button[aria-pressed=true]{border-color:var(--ink)}
+.row{display:flex;gap:8px}
+.row input{flex:1}
+.btn{display:block;width:100%;margin-top:20px;padding:13px;border:0;border-radius:12px;background:var(--brand);color:#fff;font-weight:700;font-size:16px}
+.ghost{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:0 14px;font-size:14px;white-space:nowrap}
+.err{color:var(--danger);font-size:14px;margin-top:10px;min-height:1em}
+.hint{font-size:13px;color:var(--mute);margin-top:6px}
+/* chat */
+#chat{flex:1;display:flex;flex-direction:column;min-height:0}
+#list{flex:1;overflow-y:auto;padding:12px 12px 6px;display:flex;flex-direction:column;gap:4px}
+.day{align-self:center;font-size:12px;color:var(--mute);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:2px 10px;margin:10px 0 4px}
+.msg{max-width:80%;align-self:flex-start;background:var(--them);border:1px solid var(--line);border-radius:16px 16px 16px 4px;padding:7px 11px 5px;position:relative;user-select:text}
+.msg.me{align-self:flex-end;background:var(--me);border-radius:16px 16px 4px 16px;border-color:transparent}
+.msg .who{font-size:13px;font-weight:700;margin-bottom:1px}
+.msg .txt{white-space:pre-wrap;overflow-wrap:anywhere}
+.msg .tm{font-size:11px;color:var(--mute);text-align:right;margin-top:2px}
+.msg img{display:block;max-width:100%;max-height:320px;border-radius:10px;margin:3px 0}
+.msg.big .txt{font-size:38px;line-height:1.15}
+.empty{margin:auto;text-align:center;color:var(--mute);padding:20px}
+#composer{flex:none;display:flex;align-items:flex-end;gap:8px;padding:8px 10px calc(env(safe-area-inset-bottom) + 8px);background:var(--card);border-top:1px solid var(--line)}
+#composer textarea{flex:1;resize:none;border:1px solid var(--line);border-radius:20px;padding:10px 14px;background:var(--bg);font:inherit;color:inherit;max-height:120px}
+.icon{width:42px;height:42px;flex:none;border-radius:50%;border:0;display:grid;place-items:center;background:var(--bg);font-size:20px}
+#send{background:var(--brand);color:#fff}
+#status{text-align:center;font-size:13px;color:var(--mute);padding:4px}
+dialog{border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--ink);padding:20px;max-width:340px;width:90%}
+dialog::backdrop{background:rgba(0,0,0,.4)}
+dialog h3{margin:0 0 8px}
+dialog .code{font:700 22px ui-monospace,monospace;letter-spacing:2px;background:var(--bg);border-radius:10px;padding:10px;text-align:center;margin:10px 0;user-select:all;word-break:break-all}
+dialog .acts{display:flex;gap:8px;margin-top:14px}
+dialog .acts button{flex:1;padding:11px;border-radius:12px;border:1px solid var(--line);background:var(--bg)}
+dialog .acts .primary{background:var(--brand);color:#fff;border:0}
+dialog .acts .danger{color:var(--danger)}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title">🍋 Lemon Say Hi<small id="sub">Private chat for the family</small></h1>
+  <button id="menuBtn" class="hidden">Family code</button>
+</header>
+
+<section id="setup">
+  <div class="box">
+    <h2>Welcome 👋</h2>
+    <p>No phone number needed. Pick a name, then create a family or join one with its code.</p>
+    <label for="nameIn">Your name</label>
+    <input id="nameIn" maxlength="30" placeholder="e.g. Babah, Mama, Ameena" autocomplete="nickname">
+    <label>Your colour</label>
+    <div class="colors" id="colors"></div>
+    <label for="codeIn">Family code</label>
+    <div class="row">
+      <input id="codeIn" maxlength="40" placeholder="Paste code to join" autocapitalize="characters" autocomplete="off">
+      <button class="ghost" id="newCode" type="button">New family</button>
+    </div>
+    <div class="hint">Only people with this code can see your chat. Keep it in the family.</div>
+    <button class="btn" id="joinBtn">Start chatting</button>
+    <div class="err" id="err"></div>
+  </div>
+</section>
+
+<section id="chat" class="hidden">
+  <div id="list"><div class="empty">Loading messages…</div></div>
+  <div id="status"></div>
+  <form id="composer">
+    <input type="file" id="photo" accept="image/*" class="hidden">
+    <button type="button" class="icon" id="photoBtn" aria-label="Send photo">📷</button>
+    <textarea id="text" rows="1" placeholder="Message" maxlength="2000"></textarea>
+    <button type="submit" class="icon" id="send" aria-label="Send">➤</button>
+  </form>
+</section>
+
+<dialog id="menu">
+  <h3>Your family code</h3>
+  <div style="font-size:14px;color:var(--mute)">Share this with family members so they can join.</div>
+  <div class="code" id="codeShow"></div>
+  <div class="acts"><button class="primary" id="copyBtn">Copy</button><button id="shareBtn">Share</button></div>
+  <div class="acts"><button class="danger" id="leaveBtn">Leave on this phone</button><button id="closeBtn">Close</button></div>
+</dialog>
+
+<dialog id="msgMenu">
+  <h3>Delete this message?</h3>
+  <div style="font-size:14px;color:var(--mute)">It will be removed for everyone.</div>
+  <div class="acts"><button id="cancelDel">Cancel</button><button class="primary" id="confirmDel" style="background:var(--danger)">Delete</button></div>
+</dialog>
+
+<dialog id="viewer" style="padding:6px;max-width:96vw;width:auto" onclick="this.close()">
+  <img id="bigImg" alt="photo" style="display:block;max-width:92vw;max-height:85vh;border-radius:12px">
+</dialog>
+
+<script type="module">
+import { firebaseConfig } from "./config.js";
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, collection, addDoc, deleteDoc, doc, query, orderBy, limitToLast, onSnapshot, serverTimestamp }
+  from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const $ = id => document.getElementById(id);
+const COLORS = ["#0f6b5c","#d1495b","#3d5a80","#e07a2f","#7b4bb5","#2a9d8f","#c2185b","#5d6d1e"];
+const store = {
+  get(k){ try{ return localStorage.getItem("fc_"+k) }catch{ return null } },
+  set(k,v){ try{ localStorage.setItem("fc_"+k,v) }catch{} },
+  del(k){ try{ localStorage.removeItem("fc_"+k) }catch{} }
+};
+
+let me = { name: store.get("name") || "", color: store.get("color") || COLORS[0], code: store.get("code") || "" };
+let db, auth, uid = null, unsub = null, pendingDelete = null;
+
+// ---------- setup screen ----------
+$("nameIn").value = me.name;
+$("codeIn").value = me.code;
+COLORS.forEach(c => {
+  const b = document.createElement("button");
+  b.type = "button"; b.style.background = c; b.setAttribute("aria-label","colour");
+  b.setAttribute("aria-pressed", c === me.color);
+  b.onclick = () => { me.color = c; [...$("colors").children].forEach(x => x.setAttribute("aria-pressed", x === b)); };
+  $("colors").appendChild(b);
+});
+$("newCode").onclick = () => {
+  const abc = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", r = crypto.getRandomValues(new Uint8Array(12));
+  const s = [...r].map(n => abc[n % abc.length]).join("");
+  $("codeIn").value = s.slice(0,4)+"-"+s.slice(4,8)+"-"+s.slice(8);
+};
+const cleanCode = v => v.trim().toUpperCase().replace(/[^A-Z0-9-]/g,"");
+
+$("joinBtn").onclick = () => {
+  const name = $("nameIn").value.trim(), code = cleanCode($("codeIn").value);
+  if (!name) return $("err").textContent = "Please type your name.";
+  if (code.replace(/-/g,"").length < 8) return $("err").textContent = "Tap “New family”, or paste the code your family gave you.";
+  me = { name, color: me.color, code };
+  store.set("name", name); store.set("color", me.color); store.set("code", code);
+  $("err").textContent = "";
+  openChat();
+};
+
+// ---------- firebase ----------
+const configured = firebaseConfig && firebaseConfig.apiKey && !firebaseConfig.apiKey.includes("PASTE");
+if (!configured) {
+  $("err").textContent = "Setup not finished: Firebase config is missing in config.js.";
+  $("joinBtn").disabled = true;
+} else {
+  const app = initializeApp(firebaseConfig);
+  auth = getAuth(app); db = getFirestore(app);
+  onAuthStateChanged(auth, u => { uid = u ? u.uid : null; if (u && me.code && me.name && !unsub) openChat(); });
+  signInAnonymously(auth).catch(e => { $("err").textContent = "Couldn't connect: " + e.code; });
+}
+
+function openChat(){
+  $("setup").classList.add("hidden");
+  $("chat").classList.remove("hidden");
+  $("menuBtn").classList.remove("hidden");
+  $("sub").textContent = "Signed in as " + me.name;
+  if (!uid) { $("status").textContent = "Connecting…"; return; }
+  listen();
+}
+
+function listen(){
+  if (unsub) unsub();
+  const q = query(collection(db, "families", me.code, "messages"), orderBy("ts"), limitToLast(300));
+  const timer = setTimeout(() => { $("status").textContent = "Still connecting… check your internet."; }, 10000);
+  unsub = onSnapshot(q, snap => {
+    clearTimeout(timer); $("status").textContent = "";
+    render(snap.docs.map(d => ({ id: d.id, ...d.data() })));
+  }, e => {
+    clearTimeout(timer);
+    $("status").textContent = e.code === "permission-denied" ? "Access denied: check the Firestore rules are published." : "Error: " + e.code;
+  });
+}
+
+// ---------- rendering ----------
+const fmtTime = d => d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+const fmtDay = d => {
+  const t = new Date(), y = new Date(); y.setDate(t.getDate()-1);
+  if (d.toDateString() === t.toDateString()) return "Today";
+  if (d.toDateString() === y.toDateString()) return "Yesterday";
+  return d.toLocaleDateString([], { weekday:"short", day:"numeric", month:"short", year: d.getFullYear()===t.getFullYear()?undefined:"numeric" });
+};
+const onlyEmoji = s => s && s.length <= 12 && /^\p{Extended_Pictographic}[\p{Extended_Pictographic}‍️\s]*$/u.test(s);
+
+function render(msgs){
+  const list = $("list");
+  const nearBottom = list.scrollHeight - list.scrollTop - list.clientHeight < 120;
+  list.replaceChildren();
+  if (!msgs.length) {
+    const e = document.createElement("div"); e.className = "empty";
+    e.textContent = "No messages yet. Say salam! 👋"; list.appendChild(e); return;
+  }
+  let lastDay = "", lastUid = "";
+  for (const m of msgs) {
+    const d = m.ts && m.ts.toDate ? m.ts.toDate() : new Date();
+    const day = d.toDateString();
+    if (day !== lastDay) {
+      const s = document.createElement("div"); s.className = "day"; s.textContent = fmtDay(d);
+      list.appendChild(s); lastDay = day; lastUid = "";
+    }
+    const mine = m.uid === uid;
+    const el = document.createElement("div");
+    el.className = "msg" + (mine ? " me" : "") + (onlyEmoji(m.text) && !m.img ? " big" : "");
+    if (!mine && m.uid !== lastUid) {
+      const w = document.createElement("div"); w.className = "who";
+      w.textContent = m.name || "Someone";
+      w.style.color = COLORS.includes(m.color) ? m.color : COLORS[0];
+      el.appendChild(w);
+    }
+    if (m.img && typeof m.img === "string" && m.img.startsWith("data:image/")) {
+      const im = document.createElement("img"); im.src = m.img; im.alt = "photo"; im.loading = "lazy";
+      im.onclick = () => { $("bigImg").src = m.img; $("viewer").showModal(); };
+      el.appendChild(im);
+    }
+    if (m.text) { const t = document.createElement("div"); t.className = "txt"; t.textContent = m.text; el.appendChild(t); }
+    const tm = document.createElement("div"); tm.className = "tm"; tm.textContent = fmtTime(d); el.appendChild(tm);
+    if (mine) addLongPress(el, m.id);
+    list.appendChild(el);
+    lastUid = m.uid;
+  }
+  if (nearBottom || msgs[msgs.length-1].uid === uid) list.scrollTop = list.scrollHeight;
+}
+
+function addLongPress(el, id){
+  let t;
+  const start = () => { t = setTimeout(() => { pendingDelete = id; $("msgMenu").showModal(); }, 550); };
+  const stop = () => clearTimeout(t);
+  el.addEventListener("touchstart", start, { passive: true });
+  el.addEventListener("touchend", stop); el.addEventListener("touchmove", stop);
+  el.addEventListener("contextmenu", e => { e.preventDefault(); pendingDelete = id; $("msgMenu").showModal(); });
+}
+$("cancelDel").onclick = () => { pendingDelete = null; $("msgMenu").close(); };
+$("confirmDel").onclick = async () => {
+  $("msgMenu").close();
+  if (pendingDelete) try { await deleteDoc(doc(db, "families", me.code, "messages", pendingDelete)); } catch(e) { $("status").textContent = "Couldn't delete: " + e.code; }
+  pendingDelete = null;
+};
+
+// ---------- sending ----------
+const ta = $("text");
+ta.addEventListener("input", () => { ta.style.height = "auto"; ta.style.height = Math.min(ta.scrollHeight, 120) + "px"; });
+ta.addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey && !matchMedia("(pointer:coarse)").matches) { e.preventDefault(); $("composer").requestSubmit(); } });
+
+async function post(data){
+  if (!uid) { $("status").textContent = "Not connected yet."; return false; }
+  try {
+    await addDoc(collection(db, "families", me.code, "messages"),
+      { uid, name: me.name, color: me.color, ts: serverTimestamp(), ...data });
+    return true;
+  } catch(e) { $("status").textContent = "Couldn't send: " + e.code; return false; }
+}
+
+$("composer").onsubmit = async e => {
+  e.preventDefault();
+  const text = ta.value.trim(); if (!text) return;
+  ta.value = ""; ta.style.height = "auto";
+  if (!(await post({ text }))) ta.value = text;
+};
+
+$("photoBtn").onclick = () => $("photo").click();
+$("photo").onchange = async () => {
+  const f = $("photo").files[0]; $("photo").value = ""; if (!f) return;
+  $("status").textContent = "Preparing photo…";
+  try {
+    const img = await createImageBitmap(f);
+    let max = 1100, q = 0.72, url;
+    do {
+      const s = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement("canvas");
+      c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      url = c.toDataURL("image/jpeg", q);
+      max = Math.round(max * 0.8); q = Math.max(0.5, q - 0.06);
+    } while (url.length > 380000 && max > 300);
+    $("status").textContent = "Sending photo…";
+    const caption = ta.value.trim();
+    if (await post(caption ? { img: url, text: caption } : { img: url })) { ta.value = ""; $("status").textContent = ""; }
+  } catch(e) { $("status").textContent = "Couldn't read that photo."; }
+};
+
+// ---------- menu ----------
+$("menuBtn").onclick = () => { $("codeShow").textContent = me.code; $("menu").showModal(); };
+$("closeBtn").onclick = () => $("menu").close();
+$("copyBtn").onclick = async () => { try { await navigator.clipboard.writeText(me.code); $("copyBtn").textContent = "Copied ✓"; setTimeout(()=>$("copyBtn").textContent="Copy",1500); } catch {} };
+$("shareBtn").onclick = () => {
+  const text = "Join Lemon Say Hi, our family chat: " + location.href.split("#")[0] + "\nFamily code: " + me.code;
+  if (navigator.share) navigator.share({ title: "Lemon Say Hi", text }).catch(()=>{});
+  else navigator.clipboard.writeText(text).then(()=> $("shareBtn").textContent = "Copied ✓").catch(()=>{});
+};
+$("leaveBtn").onclick = () => {
+  if (unsub) unsub(); unsub = null;
+  store.del("code"); me.code = ""; $("codeIn").value = "";
+  $("menu").close(); $("chat").classList.add("hidden"); $("menuBtn").classList.add("hidden");
+  $("setup").classList.remove("hidden"); $("sub").textContent = "Private chat for the family";
+};
+
+// Join link support: ...#code=XXXX
+const m = location.hash.match(/code=([A-Za-z0-9-]+)/);
+if (m && !me.code) $("codeIn").value = cleanCode(m[1]);
+
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
+</script>
+</body>
+</html>

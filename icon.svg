@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#0f6b5c"/>
+<ellipse cx="256" cy="262" rx="176" ry="138" fill="#f7d33c"/><ellipse cx="256" cy="262" rx="176" ry="138" fill="none" stroke="#e9b80f" stroke-width="10"/>
+<path d="M78 262l-30 0M434 262l30 0" stroke="#f7d33c" stroke-width="34" stroke-linecap="round"/>
+<path d="M300 118c30-36 78-40 98-34-8 34-50 62-98 34z" fill="#3cbfa4"/>
+<path d="M150 214h212a30 30 0 0 1 30 30v62a30 30 0 0 1-30 30H240l-56 42v-42h-34a30 30 0 0 1-30-30v-62a30 30 0 0 1 30-30z" fill="#fff"/>
+<text x="256" y="298" font-family="Arial,Helvetica,sans-serif" font-weight="800" font-size="72" text-anchor="middle" fill="#0f6b5c">Hi!</text></svg>
