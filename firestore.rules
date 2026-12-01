@@ -1,7 +1,6 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Each family is a secret code. Only signed-in app users who know the code can read it.
     match /families/{code}/messages/{msgId} {
       allow read: if request.auth != null && code.size() >= 8;
       allow create: if request.auth != null
@@ -12,6 +11,17 @@ service cloud.firestore {
         && (!('img' in request.resource.data) || (request.resource.data.img is string && request.resource.data.img.size() <= 400000));
       allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
       allow update: if false;
+    }
+    // Who is currently in a call. Each person can only write their own entry.
+    match /families/{code}/peers/{peerId} {
+      allow read: if request.auth != null && code.size() >= 8;
+      allow write: if request.auth != null && code.size() >= 8 && peerId == request.auth.uid;
+    }
+    // Call connection messages between two phones.
+    match /families/{code}/signals/{sigId} {
+      allow read: if request.auth != null && code.size() >= 8 && resource.data.to == request.auth.uid;
+      allow create: if request.auth != null && code.size() >= 8 && request.resource.data.from == request.auth.uid;
+      allow delete: if request.auth != null && (resource.data.to == request.auth.uid || resource.data.from == request.auth.uid);
     }
     match /{document=**} {
       allow read, write: if false;

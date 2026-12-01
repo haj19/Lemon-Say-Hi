@@ -7,3 +7,7 @@ export const firebaseConfig = {
   messagingSenderId: "998643050120",
   appId: "1:998643050120:web:960478b0ee326c7f48a13d"
 };
+
+// Optional relay servers for video calls on networks that block direct connections.
+// Leave empty to use free Google STUN only.
+export const iceServers = [];

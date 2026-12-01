@@ -58,6 +58,29 @@ label{display:block;font-size:14px;font-weight:600;margin:14px 0 6px}
 .icon{width:42px;height:42px;flex:none;border-radius:50%;border:0;display:grid;place-items:center;background:var(--bg);font-size:20px}
 #send{background:var(--brand);color:#fff}
 #status{text-align:center;font-size:13px;color:var(--mute);padding:4px}
+
+/* calls */
+.hbtn{background:rgba(255,255,255,.16);border:0;border-radius:50%;width:38px;height:38px;color:#fff;font-size:18px;display:grid;place-items:center;flex:none}
+#callBanner{flex:none;display:flex;align-items:center;gap:10px;background:#1f8a4c;color:#fff;padding:10px 14px;font-size:15px}
+#callBanner span{flex:1}
+#callBanner button{border:0;border-radius:999px;padding:8px 16px;background:#fff;color:#1f8a4c;font-weight:700}
+#callView{position:fixed;inset:0;z-index:50;background:#0b0f0e;color:#fff;display:flex;flex-direction:column}
+#callTop{padding:calc(env(safe-area-inset-top) + 12px) 16px 8px;text-align:center;font-size:15px;opacity:.9}
+#tiles{flex:1;display:grid;gap:8px;padding:8px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));grid-auto-rows:1fr;min-height:0}
+.tile{position:relative;background:#1b2421;border-radius:16px;overflow:hidden;display:grid;place-items:center;min-height:0}
+.tile video{width:100%;height:100%;object-fit:cover;background:#1b2421}
+.tile .nm{position:absolute;left:10px;bottom:8px;background:rgba(0,0,0,.5);border-radius:999px;padding:2px 10px;font-size:13px}
+.tile .av{width:84px;height:84px;border-radius:50%;display:grid;place-items:center;font-size:34px;font-weight:700}
+.tile.novid video{display:none}
+.tile:not(.novid) .av{display:none}
+#selfTile{position:absolute;right:12px;top:calc(env(safe-area-inset-top) + 44px);width:96px;height:136px;border-radius:14px;overflow:hidden;background:#1b2421;border:2px solid rgba(255,255,255,.3);z-index:2}
+#selfTile video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+#selfTile.back video{transform:none}
+#callCtl{display:flex;justify-content:center;gap:16px;padding:14px 16px calc(env(safe-area-inset-bottom) + 18px)}
+#callCtl button{width:58px;height:58px;border-radius:50%;border:0;font-size:24px;background:#2b3633;color:#fff}
+#callCtl button.off{background:#fff;color:#111}
+#callCtl #hangBtn{background:#d93025}
+#waitMsg{grid-column:1/-1;align-self:center;text-align:center;opacity:.8}
 dialog{border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--ink);padding:20px;max-width:340px;width:90%}
 dialog::backdrop{background:rgba(0,0,0,.4)}
 dialog h3{margin:0 0 8px}
@@ -71,7 +94,9 @@ dialog .acts .danger{color:var(--danger)}
 <body>
 <header>
   <h1 id="title">🍋 Lemon Say Hi<small id="sub">Private chat for the family</small></h1>
-  <button id="menuBtn" class="hidden">Family code</button>
+  <button class="hbtn hidden" id="voiceBtn" aria-label="Voice call">📞</button>
+  <button class="hbtn hidden" id="videoBtn" aria-label="Video call">🎥</button>
+  <button id="menuBtn" class="hidden">Code</button>
 </header>
 
 <section id="setup">
@@ -94,6 +119,7 @@ dialog .acts .danger{color:var(--danger)}
 </section>
 
 <section id="chat" class="hidden">
+  <div id="callBanner" class="hidden"><span id="bannerTxt"></span><button id="bannerJoin">Join</button></div>
   <div id="list"><div class="empty">Loading messages…</div></div>
   <div id="status"></div>
   <form id="composer">
@@ -103,6 +129,18 @@ dialog .acts .danger{color:var(--danger)}
     <button type="submit" class="icon" id="send" aria-label="Send">➤</button>
   </form>
 </section>
+
+<div id="callView" class="hidden">
+  <div id="callTop"></div>
+  <div id="selfTile"><video id="selfVid" autoplay playsinline muted></video></div>
+  <div id="tiles"><div id="waitMsg">Waiting for family to join…</div></div>
+  <div id="callCtl">
+    <button id="muteBtn" aria-label="Mute">🎤</button>
+    <button id="camBtn" aria-label="Camera">📹</button>
+    <button id="flipBtn" aria-label="Switch camera">🔄</button>
+    <button id="hangBtn" aria-label="Hang up">✕</button>
+  </div>
+</div>
 
 <dialog id="menu">
   <h3>Your family code</h3>
@@ -123,10 +161,11 @@ dialog .acts .danger{color:var(--danger)}
 </dialog>
 
 <script type="module">
-import { firebaseConfig } from "./config.js";
+import * as cfg from "./config.js";
+const firebaseConfig = cfg.firebaseConfig;
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, collection, addDoc, deleteDoc, doc, query, orderBy, limitToLast, onSnapshot, serverTimestamp }
+import { getFirestore, collection, addDoc, deleteDoc, doc, setDoc, updateDoc, query, where, orderBy, limitToLast, onSnapshot, serverTimestamp }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const $ = id => document.getElementById(id);
@@ -182,7 +221,7 @@ if (!configured) {
 function openChat(){
   $("setup").classList.add("hidden");
   $("chat").classList.remove("hidden");
-  $("menuBtn").classList.remove("hidden");
+  ["menuBtn","voiceBtn","videoBtn"].forEach(i => $(i).classList.remove("hidden"));
   $("sub").textContent = "Signed in as " + me.name;
   if (!uid) { $("status").textContent = "Connecting…"; return; }
   listen();
@@ -190,6 +229,7 @@ function openChat(){
 
 function listen(){
   if (unsub) unsub();
+  watchPeers();
   const q = query(collection(db, "families", me.code, "messages"), orderBy("ts"), limitToLast(300));
   const timer = setTimeout(() => { $("status").textContent = "Still connecting… check your internet."; }, 10000);
   unsub = onSnapshot(q, snap => {
@@ -316,7 +356,9 @@ $("shareBtn").onclick = () => {
   if (navigator.share) navigator.share({ title: "Lemon Say Hi", text }).catch(()=>{});
   else navigator.clipboard.writeText(text).then(()=> $("shareBtn").textContent = "Copied ✓").catch(()=>{});
 };
-$("leaveBtn").onclick = () => {
+$("leaveBtn").onclick = async () => {
+  await leaveCall(); if (unwatchPeers) unwatchPeers(); unwatchPeers = null; $("callBanner").classList.add("hidden");
+  ["voiceBtn","videoBtn"].forEach(i => $(i).classList.add("hidden"));
   if (unsub) unsub(); unsub = null;
   store.del("code"); me.code = ""; $("codeIn").value = "";
   $("menu").close(); $("chat").classList.add("hidden"); $("menuBtn").classList.add("hidden");
@@ -326,6 +368,227 @@ $("leaveBtn").onclick = () => {
 // Join link support: ...#code=XXXX
 const m = location.hash.match(/code=([A-Za-z0-9-]+)/);
 if (m && !me.code) $("codeIn").value = cleanCode(m[1]);
+
+// ================= CALLS (WebRTC, Firestore for signalling) =================
+const ICE = { iceServers: (cfg.iceServers && cfg.iceServers.length) ? cfg.iceServers : [{ urls: ["stun:stun.l.google.com:19302","stun:stun1.l.google.com:19302"] }] };
+const FRESH_MS = 40000;
+let call = null, unwatchPeers = null, peerDocs = [], ringed = false;
+const earlyIce = {};
+const conns = new Map(); // remoteUid -> { pc, session, tile, video, queue:[] }
+
+const peersCol = () => collection(db, "families", me.code, "peers");
+const sigCol = () => collection(db, "families", me.code, "signals");
+const freshPeers = () => peerDocs.filter(p => Date.now() - (p.seenMs || 0) < FRESH_MS);
+
+function watchPeers(){
+  if (unwatchPeers) unwatchPeers();
+  unwatchPeers = onSnapshot(peersCol(), snap => {
+    peerDocs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    updateBanner();
+    if (call) syncConnections();
+  }, () => {});
+}
+setInterval(() => { updateBanner(); if (call) syncConnections(); }, 10000);
+
+function updateBanner(){
+  const others = freshPeers().filter(p => p.id !== uid);
+  const show = !call && others.length > 0;
+  $("callBanner").classList.toggle("hidden", !show);
+  if (show) {
+    const kind = others.some(p => p.type === "video") ? "video" : "voice";
+    const names = others.map(p => p.name || "Someone").join(", ");
+    $("bannerTxt").textContent = (kind === "video" ? "🎥 " : "📞 ") + names + (others.length > 1 ? " are" : " is") + " on a " + kind + " call";
+    $("bannerJoin").onclick = () => startCall(kind === "video" ? "video" : "audio");
+    if (!ringed) { ringed = true; ring(); }
+  } else if (!others.length) ringed = false;
+}
+
+function ring(){
+  try {
+    const ac = new (window.AudioContext || window.webkitAudioContext)();
+    [0, 0.35, 1.2, 1.55].forEach(t => {
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.frequency.value = 660; o.connect(g); g.connect(ac.destination);
+      g.gain.setValueAtTime(0.0001, ac.currentTime + t);
+      g.gain.exponentialRampToValueAtTime(0.25, ac.currentTime + t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + t + 0.3);
+      o.start(ac.currentTime + t); o.stop(ac.currentTime + t + 0.32);
+    });
+    if (navigator.vibrate) navigator.vibrate([300,150,300]);
+  } catch {}
+}
+
+$("voiceBtn").onclick = () => startCall("audio");
+$("videoBtn").onclick = () => startCall("video");
+
+async function startCall(type){
+  if (call || !uid) return;
+  let stream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true },
+      video: type === "video" ? { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } } : false });
+  } catch (e) {
+    $("status").textContent = "Couldn't use the " + (type === "video" ? "camera/microphone" : "microphone") + ". Allow access in your browser settings.";
+    return;
+  }
+  const firstInCall = freshPeers().filter(p => p.id !== uid).length === 0;
+  call = { type, stream, session: Math.random().toString(36).slice(2), joined: Date.now(), facing: "user", hb: null, unsubSig: null };
+  showCallUI();
+  await setDoc(doc(peersCol(), uid), { name: me.name, color: me.color, type, session: call.session, joined: call.joined, seenMs: Date.now() });
+  call.hb = setInterval(() => updateDoc(doc(peersCol(), uid), { seenMs: Date.now() }).catch(()=>{}), 12000);
+  call.unsubSig = onSnapshot(query(sigCol(), where("to", "==", uid)), snap => {
+    const rank = { offer: 0, answer: 0, ice: 1 };
+    snap.docChanges().filter(ch => ch.type === "added").map(ch => ch.doc)
+      .sort((a, b) => (rank[a.data().kind] - rank[b.data().kind]) || ((a.data().ts || 0) - (b.data().ts || 0)))
+      .forEach(handleSignal);
+  }, e => { $("callTop").textContent = "Call error: " + e.code; });
+  if (firstInCall) post({ text: (type === "video" ? "🎥 " : "📞 ") + "started a " + (type === "video" ? "video" : "voice") + " call. Tap Join at the top." });
+  syncConnections();
+}
+
+function showCallUI(){
+  $("callView").classList.remove("hidden");
+  $("selfVid").srcObject = call.stream;
+  $("selfTile").classList.toggle("hidden", call.type !== "video");
+  $("camBtn").classList.toggle("hidden", call.type !== "video");
+  $("flipBtn").classList.toggle("hidden", call.type !== "video");
+  $("muteBtn").classList.remove("off"); $("camBtn").classList.remove("off");
+  updateCallTop();
+}
+function updateCallTop(){
+  if (!call) return;
+  const n = conns.size;
+  $("callTop").textContent = (call.type === "video" ? "Video" : "Voice") + " call · " + (n ? (n + 1) + " people" : "calling…");
+  $("waitMsg").classList.toggle("hidden", n > 0);
+}
+
+function syncConnections(){
+  if (!call) return;
+  const live = new Map(freshPeers().filter(p => p.id !== uid).map(p => [p.id, p]));
+  for (const [rid, c] of conns) {
+    const p = live.get(rid);
+    if (!p || p.session !== c.session) closeConn(rid);
+  }
+  for (const [rid, p] of live) {
+    if (conns.has(rid)) continue;
+    // the newer joiner makes the offer (ties broken by id)
+    if (call.joined > (p.joined || 0) || (call.joined === p.joined && uid > rid)) makeOffer(p);
+  }
+  updateCallTop();
+}
+
+function newConn(p){
+  const pc = new RTCPeerConnection(ICE);
+  call.stream.getTracks().forEach(t => pc.addTrack(t, call.stream));
+  const tile = document.createElement("div"); tile.className = "tile novid";
+  const av = document.createElement("div"); av.className = "av";
+  av.style.background = COLORS.includes(p.color) ? p.color : COLORS[0];
+  av.textContent = (p.name || "?").trim().charAt(0).toUpperCase();
+  const video = document.createElement("video"); video.autoplay = true; video.playsInline = true;
+  const nm = document.createElement("div"); nm.className = "nm"; nm.textContent = p.name || "Someone";
+  tile.append(av, video, nm); $("tiles").appendChild(tile);
+  const c = { pc, session: p.session, tile, video, queue: earlyIce[p.id] || [], ready: false };
+  delete earlyIce[p.id];
+  pc.ontrack = e => {
+    video.srcObject = e.streams[0];
+    video.play().catch(()=>{});
+    const hasVid = () => e.streams[0].getVideoTracks().some(t => t.readyState === "live" && !t.muted);
+    tile.classList.toggle("novid", !hasVid());
+    e.track.onunmute = e.track.onmute = () => tile.classList.toggle("novid", !hasVid());
+  };
+  pc.onicecandidate = e => { if (e.candidate) sendSig(p, "ice", { candidate: JSON.stringify(e.candidate.toJSON()) }); };
+  pc.onconnectionstatechange = () => {
+    if (pc.connectionState === "failed") nm.textContent = (p.name || "Someone") + " · can't connect";
+    if (pc.connectionState === "connected") nm.textContent = p.name || "Someone";
+  };
+  conns.set(p.id, c);
+  updateCallTop();
+  return c;
+}
+
+async function makeOffer(p){
+  const c = newConn(p);
+  const offer = await c.pc.createOffer();
+  await c.pc.setLocalDescription(offer);
+  sendSig(p, "offer", { sdp: offer.sdp });
+}
+
+function sendSig(p, kind, extra){
+  addDoc(sigCol(), { from: uid, fromSession: call.session, to: p.id, toSession: p.session, kind, ts: Date.now(), ...extra }).catch(()=>{});
+}
+
+async function handleSignal(d){
+  const s = d.data();
+  deleteDoc(d.ref).catch(()=>{});
+  if (!call || s.toSession !== call.session) return;
+  const p = freshPeers().find(x => x.id === s.from) || { id: s.from, session: s.fromSession, name: "Family", color: COLORS[0] };
+  if (p.session !== s.fromSession) p.session = s.fromSession;
+  let c = conns.get(s.from);
+  try {
+    if (s.kind === "offer") {
+      if (c && c.session !== s.fromSession) { closeConn(s.from); c = null; }
+      if (!c) c = newConn(p);
+      await c.pc.setRemoteDescription({ type: "offer", sdp: s.sdp });
+      const ans = await c.pc.createAnswer();
+      await c.pc.setLocalDescription(ans);
+      sendSig(p, "answer", { sdp: ans.sdp });
+      c.ready = true; for (const q of c.queue) await c.pc.addIceCandidate(q); c.queue = [];
+    } else if (s.kind === "answer" && c) {
+      await c.pc.setRemoteDescription({ type: "answer", sdp: s.sdp });
+      c.ready = true; for (const q of c.queue) await c.pc.addIceCandidate(q); c.queue = [];
+    } else if (s.kind === "ice") {
+      const cand = JSON.parse(s.candidate);
+      if (!c) { (earlyIce[s.from] = earlyIce[s.from] || []).push(cand); return; }
+      if (c.ready) await c.pc.addIceCandidate(cand); else c.queue.push(cand);
+    }
+  } catch (e) { console.warn("signal", e); }
+}
+
+function closeConn(rid){
+  const c = conns.get(rid); if (!c) return;
+  try { c.pc.close(); } catch {}
+  c.tile.remove(); conns.delete(rid); updateCallTop();
+}
+
+async function leaveCall(){
+  if (!call) return;
+  const c = call; call = null;
+  clearInterval(c.hb); if (c.unsubSig) c.unsubSig();
+  for (const rid of [...conns.keys()]) closeConn(rid);
+  c.stream.getTracks().forEach(t => t.stop());
+  $("callView").classList.add("hidden"); $("selfVid").srcObject = null;
+  try { await deleteDoc(doc(peersCol(), uid)); } catch {}
+  for (const k in earlyIce) delete earlyIce[k];
+  ringed = true; updateBanner();
+}
+$("hangBtn").onclick = leaveCall;
+window.addEventListener("pagehide", () => { if (call) leaveCall(); });
+
+$("muteBtn").onclick = () => {
+  const t = call && call.stream.getAudioTracks()[0]; if (!t) return;
+  t.enabled = !t.enabled; $("muteBtn").classList.toggle("off", !t.enabled);
+};
+$("camBtn").onclick = () => {
+  const t = call && call.stream.getVideoTracks()[0]; if (!t) return;
+  t.enabled = !t.enabled; $("camBtn").classList.toggle("off", !t.enabled);
+  $("selfTile").classList.toggle("hidden", !t.enabled);
+};
+$("flipBtn").onclick = async () => {
+  if (!call || call.type !== "video") return;
+  const facing = call.facing === "user" ? "environment" : "user";
+  try {
+    const ns = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { exact: facing } } });
+    const nt = ns.getVideoTracks()[0], old = call.stream.getVideoTracks()[0];
+    for (const c of conns.values()) {
+      const sender = c.pc.getSenders().find(x => x.track && x.track.kind === "video");
+      if (sender) await sender.replaceTrack(nt);
+    }
+    if (old) { call.stream.removeTrack(old); old.stop(); }
+    call.stream.addTrack(nt); call.facing = facing;
+    $("selfVid").srcObject = call.stream;
+    $("selfTile").classList.toggle("back", facing === "environment");
+  } catch { $("callTop").textContent = "This phone has only one camera."; }
+};
 
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script>
