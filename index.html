@@ -352,7 +352,7 @@ $("menuBtn").onclick = () => { $("codeShow").textContent = me.code; $("menu").sh
 $("closeBtn").onclick = () => $("menu").close();
 $("copyBtn").onclick = async () => { try { await navigator.clipboard.writeText(me.code); $("copyBtn").textContent = "Copied ✓"; setTimeout(()=>$("copyBtn").textContent="Copy",1500); } catch {} };
 $("shareBtn").onclick = () => {
-  const text = "Join Lemon Say Hi, our family chat: " + location.href.split("#")[0] + "\nFamily code: " + me.code;
+  const text = "🍋 Join Lemon Say Hi, our family chat!\nTap: " + location.href.split("#")[0] + "#code=" + me.code + "\nFamily code: " + me.code;
   if (navigator.share) navigator.share({ title: "Lemon Say Hi", text }).catch(()=>{});
   else navigator.clipboard.writeText(text).then(()=> $("shareBtn").textContent = "Copied ✓").catch(()=>{});
 };
